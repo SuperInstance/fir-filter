@@ -16,13 +16,23 @@ pub enum WindowType {
 
 /// Generate a window function of the given type and length.
 pub fn generate_window(window_type: WindowType, length: usize) -> Vec<f64> {
+    if length > crate::MAX_ORDER + 1 {
+        return Vec::new();
+    }
+    if length == 1 {
+        return vec![1.0];
+    }
     match window_type {
         WindowType::Rectangular => vec![1.0; length],
         WindowType::Hamming => (0..length)
-            .map(|n| 0.54 - 0.46 * (2.0 * std::f64::consts::PI * n as f64 / (length - 1) as f64).cos())
+            .map(|n| {
+                0.54 - 0.46 * (2.0 * std::f64::consts::PI * n as f64 / (length - 1) as f64).cos()
+            })
             .collect(),
         WindowType::Hann => (0..length)
-            .map(|n| 0.5 * (1.0 - (2.0 * std::f64::consts::PI * n as f64 / (length - 1) as f64).cos()))
+            .map(|n| {
+                0.5 * (1.0 - (2.0 * std::f64::consts::PI * n as f64 / (length - 1) as f64).cos())
+            })
             .collect(),
         WindowType::Blackman => (0..length)
             .map(|n| {
@@ -34,8 +44,16 @@ pub fn generate_window(window_type: WindowType, length: usize) -> Vec<f64> {
 }
 
 /// Apply a window function to a set of coefficients (element-wise multiplication).
+/// Different lengths give NaN, so that nothing is cut off unnoticed.
 pub fn apply_window(coeffs: &[f64], window: &[f64]) -> Vec<f64> {
-    coeffs.iter().zip(window.iter()).map(|(&c, &w)| c * w).collect()
+    if coeffs.len() != window.len() {
+        return vec![f64::NAN; coeffs.len()];
+    }
+    coeffs
+        .iter()
+        .zip(window.iter())
+        .map(|(&c, &w)| c * w)
+        .collect()
 }
 
 /// Design a windowed filter: applies the specified window to ideal impulse response.
@@ -90,14 +108,17 @@ mod tests {
         // (edges can be very slightly negative due to floating point)
         let w = generate_window(WindowType::Blackman, 51);
         let neg_count = w.iter().filter(|&&v| v < -1e-10).count();
-        assert!(neg_count == 0, "Blackman should not have significant negative values");
+        assert!(
+            neg_count == 0,
+            "Blackman should not have significant negative values"
+        );
     }
 
     #[test]
     fn test_hann_values_range() {
         let w = generate_window(WindowType::Hann, 51);
         for &v in &w {
-            assert!(v >= 0.0 && v <= 1.0);
+            assert!((0.0..=1.0).contains(&v));
         }
     }
 

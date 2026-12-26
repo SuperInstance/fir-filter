@@ -24,6 +24,9 @@ pub fn normalized_sinc(x: f64) -> f64 {
 /// Generate a symmetric time vector centered at zero for filter design.
 /// `order` must be even; produces `order + 1` coefficients.
 pub fn time_vector(order: usize) -> Vec<f64> {
+    if order > crate::MAX_ORDER {
+        return Vec::new();
+    }
     let half = order as f64 / 2.0;
     (0..=order).map(|n| n as f64 - half).collect()
 }
@@ -32,7 +35,7 @@ pub fn time_vector(order: usize) -> Vec<f64> {
 /// `cutoff` is the normalized cutoff frequency (0.0 to 1.0, where 1.0 = Nyquist).
 pub fn ideal_lowpass_impulse(order: usize, cutoff: f64) -> Vec<f64> {
     let t = time_vector(order);
-    t.iter().map(|&n| 2.0 * cutoff * sinc(2.0 * cutoff * n)).collect()
+    t.iter().map(|&n| cutoff * sinc(cutoff * n)).collect()
 }
 
 /// Compute the ideal highpass impulse response.
@@ -40,9 +43,10 @@ pub fn ideal_lowpass_impulse(order: usize, cutoff: f64) -> Vec<f64> {
 pub fn ideal_highpass_impulse(order: usize, cutoff: f64) -> Vec<f64> {
     let lp = ideal_lowpass_impulse(order, cutoff);
     let mid = order / 2;
-    lp.iter().enumerate().map(|(i, &v)| {
-        if i == mid { 1.0 - v } else { -v }
-    }).collect()
+    lp.iter()
+        .enumerate()
+        .map(|(i, &v)| if i == mid { 1.0 - v } else { -v })
+        .collect()
 }
 
 #[cfg(test)]
@@ -116,7 +120,7 @@ mod tests {
     fn test_ideal_lowpass_peak_at_center() {
         let h = ideal_lowpass_impulse(20, 0.5);
         let mid = h.len() / 2;
-        // Center value should be 2*cutoff = 1.0
-        assert!((h[mid] - 1.0).abs() < 1e-14);
+        // The centre value is the cutoff itself (1.0 = Nyquist).
+        assert!((h[mid] - 0.5).abs() < 1e-14);
     }
 }
