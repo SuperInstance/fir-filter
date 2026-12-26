@@ -3,19 +3,25 @@
 //! Finite impulse response filter design using windowed sinc method.
 //! Supports Hamming, Hann, and Blackman windows with lowpass, highpass,
 //! and bandpass filter configurations.
+//!
+//! One unit for cutoffs: a fraction of the Nyquist frequency, so 1.0 is half the
+//! sample rate. A cutoff is where the gain is about 0.5 (-6 dB). The response
+//! functions take `omega` in radians per sample: `omega = PI * cutoff`.
 
+pub mod bandpass;
+mod error;
+pub mod highpass;
+pub mod lowpass;
 pub mod sinc;
 pub mod window;
-pub mod lowpass;
-pub mod highpass;
-pub mod bandpass;
 
-/// Re-export of the main filter design function
-pub use sinc::{sinc, normalized_sinc};
-pub use window::{WindowType, apply_window};
-pub use lowpass::design_lowpass;
+pub use bandpass::{design_bandpass, design_bandstop};
+pub use error::{FilterError, MAX_ORDER};
 pub use highpass::design_highpass;
-pub use bandpass::design_bandpass;
+pub use lowpass::design_lowpass;
+/// Re-export of the main filter design function
+pub use sinc::{normalized_sinc, sinc};
+pub use window::{apply_window, WindowType};
 
 /// Apply a FIR filter to a signal using direct convolution
 pub fn filter(coeffs: &[f64], signal: &[f64]) -> Vec<f64> {
@@ -50,3 +56,7 @@ pub fn magnitude_response(coeffs: &[f64], omega: f64) -> f64 {
     let (re, im) = frequency_response(coeffs, omega);
     re.hypot(im)
 }
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
