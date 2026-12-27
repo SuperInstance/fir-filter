@@ -1,6 +1,6 @@
 [package]
 name = "fir-filter"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 description = "Finite impulse response filter design: windowed sinc, Hamming/Hann/Blackman windows, lowpass/highpass/bandpass"
 license = "MIT"

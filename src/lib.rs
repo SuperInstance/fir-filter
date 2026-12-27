@@ -8,6 +8,7 @@
 //! sample rate. A cutoff is where the gain is about 0.5 (-6 dB). The response
 //! functions take `omega` in radians per sample: `omega = PI * cutoff`.
 
+#![forbid(unsafe_code)]
 pub mod bandpass;
 mod error;
 pub mod highpass;
